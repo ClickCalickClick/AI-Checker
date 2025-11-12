@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Text Detector - Analyze Text for AI Generation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            header h1 {
+                font-size: 2rem;
+            }
+        }
+
+        /* Input Section */
+        .input-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .input-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            min-height: 200px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .char-counter {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .char-counter.warning {
+            color: #f59e0b;
+        }
+
+        .char-counter.error {
+            color: #ef4444;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-analyze:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-analyze:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #f3f4f6;
+            color: #333;
+            min-width: 100px;
+        }
+
+        .btn-clear:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-sample {
+            background: #e0e7ff;
+            color: #667eea;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+        }
+
+        .btn-sample:hover {
+            background: #c7d2fe;
+        }
+
+        .sample-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .api-key-section {
+            background: #f0f9ff;
+            border-left: 4px solid #0284c7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .api-key-section input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e0e7ff;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            margin-top: 8px;
+        }
+
+        .api-key-section input:focus {
+            outline: none;
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1);
+        }
+
+        .api-key-status {
+            font-size: 0.85rem;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .api-key-status.valid {
+            color: #16a34a;
+        }
+
+        .api-key-status.invalid {
+            color: #dc2626;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-indicator.valid {
+            background: #16a34a;
+        }
+
+        .status-indicator.invalid {
+            background: #dc2626;
+        }
+
+        .api-key-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-save-key,
+        .btn-clear-key {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .btn-save-key {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-save-key:hover {
+            background: #059669;
+        }
+
+        .btn-save-key:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .btn-clear-key {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-clear-key:hover {
+            background: #dc2626;
+        }
+
+        .btn-clear-key:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .saved-key-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: #ecfdf5;
+            border: 1px solid #10b981;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #065f46;
+        }
+
+        .saved-key-info .icon {
+            font-size: 1rem;
+        }
+
+        /* Results Section */
+        .results-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.6s ease-out 0.1s both;
+        }
+
+        .results-placeholder {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .results-placeholder p {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .results-placeholder small {
+            display: block;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+
+        /* Main Score Display */
+        .main-score {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .score-circle.human {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .score-circle.unclear {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .score-circle.ai {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .score-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .verdict-banner {
+            background: #f3f4f6;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+
+        .verdict-banner h3 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .verdict-banner.human {
+            border-left-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .verdict-banner.human h3 {
+            color: #166534;
+        }
+
+        .verdict-banner.unclear {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .verdict-banner.unclear h3 {
+            color: #92400e;
+        }
+
+        .verdict-banner.ai {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .verdict-banner.ai h3 {
+            color: #991b1b;
+        }
+
+        /* Probability Display */
+        .probability-display {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .probability-display h4 {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .probability-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .probability-stat {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .probability-stat-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .probability-stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .probability-stat-value.ai {
+            color: #ef4444;
+        }
+
+        .probability-stat-value.human {
+            color: #10b981;
+        }
+
+        .probability-ratio {
+            grid-column: 1 / -1;
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .probability-ratio-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .probability-ratio-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        /* Method Breakdown */
+        .methods-breakdown {
+            margin-bottom: 30px;
+        }
+
+        .methods-breakdown h4 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .method-card {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s;
+        }
+
+        .method-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .method-card.human {
+            border-left-color: #10b981;
+        }
+
+        .method-card.ai {
+            border-left-color: #ef4444;
+        }
+
+        .method-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .method-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .method-score {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .method-score.human {
+            color: #10b981;
+        }
+
+        .method-score.ai {
+            color: #ef4444;
+        }
+
+        .method-bar {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .method-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981 0%, #ef4444 100%);
+            width: 0;
+            transition: width 0.5s ease-out;
+        }
+
+        .method-details {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .method-weight {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        /* Statistics Panel */
+        .statistics-panel {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .statistics-panel h4 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 40px 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Error State */
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #dc2626;
+        }
+
+        .error-message strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .results-content {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .score-circle {
+                width: 120px;
+                height: 120px;
+                font-size: 2rem;
+            }
+
+            .input-section,
+            .results-section {
+                padding: 20px;
+            }
+
+            .probability-stats {
+                grid-template-columns: 1fr;
+            }
+
+            button {
+                padding: 10px 16px;
+                font-size: 0.95rem;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { width: 0; }
+            50% { width: 100%; }
+            100% { width: 100%; }
+        }
+
+        /* Method Comparison */
+        .method-comparison {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .method-comparison h4 {
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .comparison-metrics {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .comparison-metric {
+            flex: 1;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .comparison-label {
+            display: block;
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .comparison-value {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .comparison-value.high {
+            color: #10b981;
+        }
+
+        .comparison-value.moderate {
+            color: #f59e0b;
+        }
+
+        .comparison-value.low {
+            color: #ef4444;
+        }
+
+        .comparison-detail {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .top-contributors {
+            margin-bottom: 20px;
+        }
+
+        .top-contributors h5 {
+            color: #374151;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .contributor-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .contributor-item:last-child {
+            border-bottom: none;
+        }
+
+        .contributor-rank {
+            background: #3b82f6;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .contributor-name {
+            flex: 1;
+            font-size: 0.9rem;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .contributor-score {
+            font-size: 0.9rem;
+            color: #1e293b;
+            font-weight: 600;
+            min-width: 40px;
+        }
+
+        .contributor-weight {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .comparison-explanation {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .comparison-explanation p {
+            color: #475569;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 AI Text Detector</h1>
+            <p>Analyze text to detect AI-generated content using advanced statistical methods</p>
+        </header>
+
+        <div class="content">
+            <!-- Input Section -->
+            <div class="input-section">
+                <h2>Analyze Your Text</h2>
+
+                <!-- API Key Section -->
+                <div class="api-key-section">
+                    <label for="apiKey">Google Gemini API Key</label>
+                    <input
+                        type="password"
+                        id="apiKey"
+                        placeholder="Paste your Gemini API key here"
+                        autocomplete="off"
+                    >
+                    <div class="api-key-status invalid">
+                        <span class="status-indicator invalid"></span>
+                        <span>API Key required to analyze text</span>
+                    </div>
+                    <div class="api-key-buttons">
+                        <button class="btn-save-key" id="saveKeyBtn" disabled>💾 Save Key Locally</button>
+                        <button class="btn-clear-key" id="clearKeyBtn" disabled>🗑️ Clear Saved Key</button>
+                    </div>
+                    <div id="savedKeyInfo" style="display: none;" class="saved-key-info">
+                        <span class="icon">✅</span>
+                        <span>Using saved API key (ends with: <span id="keyPreview"></span>)</span>
+                    </div>
+                    <small style="display: block; margin-top: 10px; color: #0284c7;">
+                        Get your free API key at <a href="https://ai.google.dev/" target="_blank" style="color: #0284c7; text-decoration: underline;">ai.google.dev</a>
+                    </small>
+                </div>
+
+                <!-- Text Input -->
+                <div class="form-group">
+                    <label for="textInput">Paste Text to Analyze</label>
+                    <textarea
+                        id="textInput"
+                        placeholder="Paste your text here (minimum 100 characters recommended)..."
+                    ></textarea>
+                    <div class="char-counter">
+                        <span id="charCount">0 characters</span>
+                        <span id="charLimit">Max: 10,000</span>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="button-group">
+                    <button class="btn-analyze" id="analyzeBtn" disabled>Analyze Text</button>
+                    <button class="btn-clear" id="clearBtn">Clear</button>
+                </div>
+
+                <!-- Sample Texts -->
+                <div class="sample-buttons">
+                    <button class="btn-sample" id="sampleAiBtn">📊 Sample AI Text</button>
+                    <button class="btn-sample" id="sampleHumanBtn">👤 Sample Human Text</button>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section">
+                <h2>Analysis Results</h2>
+                <div id="resultsContent" class="results-placeholder">
+                    <p>Enter text and click "Analyze" to see results</p>
+                    <small>Analysis includes 6 different detection methods for comprehensive evaluation</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // TEXT PROCESSOR UTILITY
+        // ==========================================
+        class TextProcessor {
+            static tokenizeWords(text) {
+                return text.toLowerCase()
+                    .replace(/[^\w\s]/g, ' ')
+                    .split(/\s+/)
+                    .filter(word => word.length > 0);
+            }
+
+            static sentenceSplit(text) {
+                return text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            }
+
+            static getNGrams(tokens, n) {
+                const ngrams = [];
+                for (let i = 0; i <= tokens.length - n; i++) {
+                    ngrams.push(tokens.slice(i, i + n).join(' '));
+                }
+                return ngrams;
+            }
+
+            static calculateFrequencies(tokens) {
+                const freq = {};
+                tokens.forEach(token => {
+                    freq[token] = (freq[token] || 0) + 1;
+                });
+                return freq;
+            }
+
+            static getUniqueWords(tokens) {
+                return new Set(tokens);
+            }
+        }
+
+        // ==========================================
+        // ENTROPY DETECTOR
+        // ==========================================
+        class EntropyDetector {
+            static detect(text) {
+                const tokens = TextProcessor.tokenizeWords(text);
+                const freq = TextProcessor.calculateFrequencies(tokens);
+                const total = tokens.length;
+
+                let entropy = 0;
+                Object.values(freq).forEach(count => {
+                    const probability = count / total;
+                    entropy -= probability * Math.log2(probability);
+                });
+
+                // Entropy typically ranges from 3-8 bits
+                // Lower entropy (< 4) = repetitive, predictable = AI-like
+                // Higher entropy (> 6) = diverse, unpredictable = human-like
+                
+                let aiLikelihood;
+                if (entropy < 3.5) {
+                    aiLikelihood = 85; // Very low entropy = very repetitive
+                } else if (entropy < 5.0) {
+                    aiLikelihood = 60 + (5.0 - entropy) * 16.67; // Linear from 60-85
+                } else if (entropy < 6.5) {
+                    aiLikelihood = 30 + (6.5 - entropy) * 20; // Linear from 30-60
+                } else {
+                    aiLikelihood = Math.max(5, 30 - (entropy - 6.5) * 10); // Very high entropy = human
+                }
+
+                return {
+                    score: Math.round(aiLikelihood),
+                    entropy: entropy.toFixed(2),
+                    reasoning: entropy < 4.0 
+                        ? 'Very low entropy: repetitive vocabulary and predictable patterns (likely AI)'
+                        : entropy < 5.5 
+                        ? 'Moderate entropy: average vocabulary diversity (mixed signals)'
+                        : entropy < 7.0
+                        ? 'High entropy: diverse vocabulary typical of human writing'
+                        : 'Very high entropy: exceptional vocabulary richness (strongly human-like)'
+                };
+            }
+        }
+
+        // ==========================================
+        // PERPLEXITY DETECTOR
+        // ==========================================
+        class PerplexityDetector {
+            static detect(text) {
+                const tokens = TextProcessor.tokenizeWords(text);
+                if (tokens.length < 2) return { score: 50, perplexity: 0, reasoning: 'Text too short for perplexity analysis' };
+
+                // Build bigram and unigram frequency maps
+                const bigramFreq = {};
+                const unigramFreq = TextProcessor.calculateFrequencies(tokens);
+                
+                // Count bigrams and build conditional probability model
+                for (let i = 1; i < tokens.length; i++) {
+                    const bigram = `${tokens[i - 1]} ${tokens[i]}`;
+                    bigramFreq[bigram] = (bigramFreq[bigram] || 0) + 1;
+                }
+
+                // Calculate perplexity using conditional probability P(w_i | w_i-1)
+                let logProbSum = 0;
+                const smoothingFactor = 0.01; // Laplace smoothing for unseen bigrams
+                const vocabularySize = Object.keys(unigramFreq).length;
+
+                for (let i = 1; i < tokens.length; i++) {
+                    const currentWord = tokens[i];
+                    const previousWord = tokens[i - 1];
+                    const bigram = `${previousWord} ${currentWord}`;
+                    
+                    // Conditional probability with smoothing: P(current|previous)
+                    const bigramCount = bigramFreq[bigram] || 0;
+                    const previousCount = unigramFreq[previousWord];
+                    
+                    // Add-1 smoothing (Laplace)
+                    const probability = (bigramCount + smoothingFactor) / (previousCount + smoothingFactor * vocabularySize);
+                    
+                    logProbSum += Math.log2(probability);
+                }
+
+                // Perplexity formula: 2^(-1/N * sum(log2(P)))
+                const perplexity = Math.pow(2, -logProbSum / (tokens.length - 1));
+                
+                // Perplexity typically ranges from 10-500+ for natural language
+                // Low perplexity (< 30) = very predictable transitions = AI-like
+                // High perplexity (> 200) = unpredictable transitions = human-like
+                
+                let aiLikelihood;
+                if (perplexity < 15) {
+                    aiLikelihood = 95; // Extremely predictable = almost certainly AI
+                } else if (perplexity < 40) {
+                    aiLikelihood = 70 + (40 - perplexity) * 1.0; // Linear from 70-95
+                } else if (perplexity < 100) {
+                    aiLikelihood = 40 + (100 - perplexity) * 0.5; // Linear from 40-70
+                } else if (perplexity < 250) {
+                    aiLikelihood = 15 + (250 - perplexity) * 0.167; // Linear from 15-40
+                } else {
+                    aiLikelihood = Math.max(5, 15 - (perplexity - 250) * 0.02); // Very high = human
+                }
+
+                return {
+                    score: Math.round(Math.max(0, Math.min(100, aiLikelihood))),
+                    perplexity: perplexity.toFixed(2),
+                    reasoning: perplexity < 15
+                        ? 'Extremely low perplexity: highly predictable word sequences (very likely AI)'
+                        : perplexity < 40
+                        ? 'Low perplexity: predictable transitions between words (likely AI)'
+                        : perplexity < 100
+                        ? 'Moderate perplexity: some variety in word sequences (mixed signals)'
+                        : perplexity < 250
+                        ? 'High perplexity: diverse, less predictable word choices (likely human)'
+                        : 'Very high perplexity: highly unpredictable, creative language (strongly human-like)'
+                };
+            }
+        }
+
+        // ==========================================
+        // VOCABULARY DETECTOR
+        // ==========================================
+        class VocabularyDetector {
+            static detect(text) {
+                const tokens = TextProcessor.tokenizeWords(text);
+                const uniqueWords = TextProcessor.getUniqueWords(tokens).size;
+                const totalWords = tokens.length;
+
+                // Basic Type-Token Ratio
+                const ttr = uniqueWords / totalWords;
+
+                // Standardized Type-Token Ratio (corrects for text length)
+                const sttr = uniqueWords / Math.sqrt(2 * totalWords);
+
+                // Vocabulary Richness Index (logarithmic correction)
+                const vri = Math.log(uniqueWords) / Math.log(totalWords);
+
+                // Moving-Average Type-Token Ratio (MATTR) - use 50-word windows
+                let mattr = 0;
+                const windowSize = Math.min(50, Math.floor(totalWords / 2));
+                if (totalWords >= windowSize) {
+                    let mattrSum = 0;
+                    let windows = 0;
+                    for (let i = 0; i <= totalWords - windowSize; i += Math.floor(windowSize / 2)) {
+                        const windowTokens = tokens.slice(i, i + windowSize);
+                        const windowUnique = new Set(windowTokens).size;
+                        mattrSum += windowUnique / windowSize;
+                        windows++;
+                    }
+                    mattr = mattrSum / windows;
+                } else {
+                    mattr = ttr; // Fallback for short texts
+                }
+
+                // Burstiness calculation - measures word usage clustering
+                // Human writing tends to have bursty word usage (words appear in clusters)
+                // AI writing tends to have more uniform distribution
+                const freq = TextProcessor.calculateFrequencies(tokens);
+                let burstinessSum = 0;
+                let burstinessCount = 0;
+                
+                Object.entries(freq).forEach(([word, count]) => {
+                    if (count > 1) {
+                        // Find positions of this word
+                        const positions = [];
+                        tokens.forEach((token, idx) => {
+                            if (token === word) positions.push(idx);
+                        });
+                        
+                        // Calculate variance in gaps between occurrences
+                        if (positions.length > 2) {
+                            const gaps = [];
+                            for (let i = 1; i < positions.length; i++) {
+                                gaps.push(positions[i] - positions[i - 1]);
+                            }
+                            const avgGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+                            const variance = gaps.reduce((sum, gap) => sum + Math.pow(gap - avgGap, 2), 0) / gaps.length;
+                            const stdDev = Math.sqrt(variance);
+                            
+                            // Burstiness coefficient: (σ - μ) / (σ + μ)
+                            // Ranges from -1 (periodic) to 1 (bursty)
+                            const burstiness = (stdDev - avgGap) / (stdDev + avgGap);
+                            burstinessSum += burstiness;
+                            burstinessCount++;
+                        }
+                    }
+                });
+                
+                const avgBurstiness = burstinessCount > 0 ? burstinessSum / burstinessCount : 0;
+
+                // Calculate AI likelihood from multiple metrics
+                let aiLikelihood = 0;
+                
+                // TTR component (40% weight)
+                if (ttr < 0.3) aiLikelihood += 32;
+                else if (ttr < 0.45) aiLikelihood += 20;
+                else aiLikelihood += 8;
+
+                // STTR component (30% weight)
+                if (sttr < 0.4) aiLikelihood += 24;
+                else if (sttr < 0.6) aiLikelihood += 15;
+                else aiLikelihood += 6;
+
+                // VRI component (20% weight) - AI typically 0.75-0.85
+                if (vri > 0.75 && vri < 0.85) aiLikelihood += 16;
+                else if (vri < 0.75 || vri > 0.9) aiLikelihood += 4;
+                else aiLikelihood += 10;
+
+                // Burstiness component (10% weight)
+                // Negative or low burstiness suggests AI (more uniform)
+                if (avgBurstiness < 0) aiLikelihood += 10; // Too periodic
+                else if (avgBurstiness < 0.2) aiLikelihood += 8; // Low burstiness
+                else if (avgBurstiness > 0.5) aiLikelihood += 2; // High burstiness (human)
+                else aiLikelihood += 5;
+
+                return {
+                    score: Math.round(Math.max(0, Math.min(100, aiLikelihood))),
+                    ttr: ttr.toFixed(3),
+                    sttr: sttr.toFixed(3),
+                    vri: vri.toFixed(3),
+                    mattr: mattr.toFixed(3),
+                    burstiness: avgBurstiness.toFixed(3),
+                    uniqueWords,
+                    totalWords,
+                    reasoning: aiLikelihood > 60
+                        ? 'Low diversity, uniform word distribution suggests AI generation'
+                        : aiLikelihood < 30
+                        ? 'High diversity with bursty word usage indicates human writing'
+                        : 'Mixed vocabulary patterns suggest uncertain origin'
+                };
+            }
+        }
+
+        // ==========================================
+        // COMPLEXITY DETECTOR
+        // ==========================================
+        class ComplexityDetector {
+            static countSyllables(word) {
+                // Simple syllable counter (approximation)
+                word = word.toLowerCase();
+                if (word.length <= 3) return 1;
+                
+                // Count vowel groups
+                const vowelGroups = word.match(/[aeiouy]+/g);
+                let count = vowelGroups ? vowelGroups.length : 1;
+                
+                // Adjust for silent 'e'
+                if (word.endsWith('e')) count--;
+                
+                // Ensure at least 1 syllable
+                return Math.max(1, count);
+            }
+
+            static detect(text) {
+                const sentences = TextProcessor.sentenceSplit(text);
+                const tokens = TextProcessor.tokenizeWords(text);
+                
+                if (sentences.length < 2) {
+                    return { score: 50, reasoning: 'Insufficient sentences for complexity analysis' };
+                }
+
+                // Calculate sentence lengths
+                const sentenceLengths = sentences.map(sentence => {
+                    return TextProcessor.tokenizeWords(sentence).length;
+                });
+
+                // Coefficient of Variation for sentence length
+                const mean = sentenceLengths.reduce((a, b) => a + b) / sentenceLengths.length;
+                const variance = sentenceLengths.reduce((sum, len) => sum + Math.pow(len - mean, 2), 0) / sentenceLengths.length;
+                const stdDev = Math.sqrt(variance);
+                const cv = (stdDev / mean) * 100;
+
+                // Punctuation diversity
+                const punctuation = text.match(/[.!?,;:\-—()]/g) || [];
+                const uniquePunctuation = new Set(punctuation).size;
+                const punctuationRatio = uniquePunctuation / (punctuation.length || 1);
+
+                // Flesch-Kincaid Readability
+                const totalSyllables = tokens.reduce((sum, word) => sum + this.countSyllables(word), 0);
+                const avgSyllablesPerWord = totalSyllables / tokens.length;
+                const avgWordsPerSentence = tokens.length / sentences.length;
+                
+                // Flesch Reading Ease: 206.835 - 1.015(words/sentences) - 84.6(syllables/words)
+                const fleschReadingEase = 206.835 - (1.015 * avgWordsPerSentence) - (84.6 * avgSyllablesPerWord);
+                
+                // Flesch-Kincaid Grade Level: 0.39(words/sentences) + 11.8(syllables/words) - 15.59
+                const fleschKincaidGrade = (0.39 * avgWordsPerSentence) + (11.8 * avgSyllablesPerWord) - 15.59;
+
+                // Count subordinate conjunctions (complex sentence indicators)
+                const subordinateConjunctions = text.toLowerCase().match(/\b(although|though|while|whereas|because|since|if|unless|until|when|whenever|where|wherever|after|before|as)\b/g) || [];
+                const subordinateRatio = subordinateConjunctions.length / sentences.length;
+
+                // Calculate AI likelihood from components
+                let aiLikelihood = 0;
+
+                // CV component (35% weight) - Low variation = AI
+                if (cv < 30) aiLikelihood += 28;
+                else if (cv < 50) aiLikelihood += 17.5;
+                else aiLikelihood += 7;
+
+                // Punctuation diversity (15% weight)
+                if (punctuationRatio < 0.15) aiLikelihood += 12;
+                else if (punctuationRatio < 0.3) aiLikelihood += 7.5;
+                else aiLikelihood += 3;
+
+                // Flesch Reading Ease (25% weight)
+                // AI text tends to be in "fairly easy" range (60-80)
+                // Human writing is more varied
+                if (fleschReadingEase > 60 && fleschReadingEase < 80) {
+                    aiLikelihood += 20; // Too "perfect" readability
+                } else if (fleschReadingEase < 30 || fleschReadingEase > 90) {
+                    aiLikelihood += 5; // Extreme values more human
+                } else {
+                    aiLikelihood += 12.5;
+                }
+
+                // Grade level (15% weight)
+                // AI tends to produce 10th-12th grade level consistently
+                if (fleschKincaidGrade > 9 && fleschKincaidGrade < 13) {
+                    aiLikelihood += 12; // Typical AI range
+                } else {
+                    aiLikelihood += 6;
+                }
+
+                // Subordinate clause ratio (10% weight)
+                // Too many or too few = suspicious
+                if (subordinateRatio < 0.1) aiLikelihood += 8; // Too simple
+                else if (subordinateRatio > 0.5) aiLikelihood += 8; // Too complex
+                else aiLikelihood += 2;
+
+                aiLikelihood = Math.min(100, aiLikelihood);
+
+                return {
+                    score: Math.round(aiLikelihood),
+                    cv: cv.toFixed(2),
+                    avgSentenceLength: mean.toFixed(1),
+                    punctuationDiversity: punctuationRatio.toFixed(2),
+                    fleschReadingEase: fleschReadingEase.toFixed(1),
+                    fleschKincaidGrade: fleschKincaidGrade.toFixed(1),
+                    subordinateRatio: subordinateRatio.toFixed(2),
+                    reasoning: cv < 30 && fleschReadingEase > 60 && fleschReadingEase < 80
+                        ? 'Uniform sentence structure with "perfect" readability suggests AI'
+                        : cv > 50 && (fleschReadingEase < 30 || fleschReadingEase > 90)
+                        ? 'Varied sentence structure with extreme readability indicates human writing'
+                        : 'Mixed complexity signals suggest uncertain origin'
+                };
+            }
+        }
+
+        // ==========================================
+        // PATTERN DETECTOR
+        // ==========================================
+        class PatternDetector {
+            static detect(text) {
+                const tokens = TextProcessor.tokenizeWords(text);
+                const lowerText = text.toLowerCase();
+
+                // Suspicious patterns (transition words common in AI)
+                const suspiciousPatterns = [
+                    /\bin conclusion\b/gi,
+                    /\bin summary\b/gi,
+                    /\bto summarize\b/gi,
+                    /\bit is important\b/gi,
+                    /\bit should be noted\b/gi,
+                    /\bfurthermore\b/gi,
+                    /\bmoreover\b/gi,
+                    /\badditionally\b/gi,
+                    /\bin addition\b/gi,
+                    /\bthus\b/gi,
+                    /\bhence\b/gi,
+                    /\btherefore\b/gi,
+                ];
+
+                let suspiciousCount = 0;
+                suspiciousPatterns.forEach(pattern => {
+                    const matches = lowerText.match(pattern);
+                    suspiciousCount += matches ? matches.length : 0;
+                });
+
+                // Check for repeated phrases (3-grams)
+                const trigrams = TextProcessor.getNGrams(tokens, 3);
+                const trigramFreq = TextProcessor.calculateFrequencies(trigrams);
+                const repeatedPhrases = Object.values(trigramFreq).filter(count => count > 1).length;
+
+                // Chi-Square Test for word frequency distribution
+                // Compare observed frequencies against expected Zipf's law distribution
+                const freq = TextProcessor.calculateFrequencies(tokens);
+                const sortedFreqs = Object.values(freq).sort((a, b) => b - a);
+                
+                let chiSquare = 0;
+                const totalWords = tokens.length;
+                
+                // Zipf's law: f(k) = f(1) / k, where k is rank
+                // For top words, calculate expected vs observed
+                const topN = Math.min(50, sortedFreqs.length);
+                for (let k = 1; k <= topN; k++) {
+                    const observed = sortedFreqs[k - 1];
+                    // Expected frequency following Zipf's law
+                    const expected = (sortedFreqs[0] / k);
+                    
+                    if (expected > 0) {
+                        chiSquare += Math.pow(observed - expected, 2) / expected;
+                    }
+                }
+                
+                // Normalize chi-square (lower = follows Zipf better = more natural)
+                // Higher chi-square = deviates from natural distribution = possibly AI
+                const normalizedChiSquare = chiSquare / topN;
+
+                // Check for overly uniform word length distribution
+                const wordLengths = tokens.map(t => t.length);
+                const avgLength = wordLengths.reduce((a, b) => a + b, 0) / wordLengths.length;
+                const lengthVariance = wordLengths.reduce((sum, len) => sum + Math.pow(len - avgLength, 2), 0) / wordLengths.length;
+                const lengthStdDev = Math.sqrt(lengthVariance);
+                const lengthCV = (lengthStdDev / avgLength) * 100;
+
+                // Calculate ratios
+                const suspiciousRatio = (suspiciousCount / tokens.length) * 100;
+                const repeatedRatio = (repeatedPhrases / trigrams.length) * 100;
+
+                // Map to AI likelihood with weighted components
+                let aiLikelihood = 0;
+
+                // Suspicious patterns (30% weight)
+                aiLikelihood += Math.min(30, suspiciousRatio * 3);
+
+                // Repeated phrases (25% weight)
+                if (repeatedRatio > 15) aiLikelihood += 25;
+                else if (repeatedRatio > 8) aiLikelihood += 15;
+                else aiLikelihood += 5;
+
+                // Chi-Square test (30% weight)
+                // Higher deviation from Zipf's law = more suspicious
+                if (normalizedChiSquare > 15) aiLikelihood += 30;
+                else if (normalizedChiSquare > 8) aiLikelihood += 20;
+                else if (normalizedChiSquare > 4) aiLikelihood += 10;
+                else aiLikelihood += 5;
+
+                // Word length uniformity (15% weight)
+                // AI tends to have more uniform word lengths
+                if (lengthCV < 35) aiLikelihood += 15; // Too uniform
+                else if (lengthCV < 50) aiLikelihood += 8;
+                else aiLikelihood += 3; // More varied (human-like)
+
+                return {
+                    score: Math.round(Math.max(0, Math.min(100, aiLikelihood))),
+                    suspiciousPatterns: suspiciousCount,
+                    repeatedPhrases: repeatedPhrases,
+                    chiSquare: normalizedChiSquare.toFixed(2),
+                    wordLengthCV: lengthCV.toFixed(2),
+                    reasoning: suspiciousCount > 5
+                        ? 'Excessive transition words and formulaic patterns suggest AI'
+                        : normalizedChiSquare > 15
+                        ? 'Word frequency distribution deviates significantly from natural language patterns'
+                        : repeatedPhrases > (trigrams.length * 0.1)
+                        ? 'High phrase repetition suggests AI generation'
+                        : 'Natural language patterns consistent with human writing'
+                };
+            }
+        }
+
+        // ==========================================
+        // TEXT CHUNKER
+        // ==========================================
+        class TextChunker {
+            static CHUNK_SIZE = 8000; // Leave room for API overhead
+            static MIN_CHUNK_SIZE = 2000; // Minimum chunk size to ensure meaningful analysis
+
+            static chunkText(text) {
+                if (text.length <= this.CHUNK_SIZE) {
+                    return [text];
+                }
+
+                const chunks = [];
+                let remainingText = text;
+                let chunkIndex = 0;
+
+                while (remainingText.length > 0) {
+                    if (remainingText.length <= this.CHUNK_SIZE) {
+                        chunks.push(remainingText);
+                        break;
+                    }
+
+                    // Find the best split point near the chunk size limit
+                    let splitPoint = this.findOptimalSplitPoint(remainingText, this.CHUNK_SIZE);
+                    
+                    // Ensure minimum chunk size
+                    if (splitPoint < this.MIN_CHUNK_SIZE && chunkIndex > 0) {
+                        splitPoint = this.findOptimalSplitPoint(remainingText, this.MIN_CHUNK_SIZE);
+                    }
+
+                    const chunk = remainingText.substring(0, splitPoint);
+                    chunks.push(chunk);
+                    remainingText = remainingText.substring(splitPoint);
+                    chunkIndex++;
+                }
+
+                return chunks;
+            }
+
+            static findOptimalSplitPoint(text, targetLength) {
+                // Look for sentence boundaries within a reasonable range
+                const searchRange = Math.min(targetLength + 500, text.length);
+                const searchText = text.substring(0, searchRange);
+                
+                // Find all sentence endings
+                const sentenceEndings = [];
+                const regex = /[.!?]\s+/g;
+                let match;
+                while ((match = regex.exec(searchText)) !== null) {
+                    sentenceEndings.push(match.index + match[0].length);
+                }
+
+                // If no sentence endings found, look for paragraph breaks
+                if (sentenceEndings.length === 0) {
+                    const paragraphBreaks = [];
+                    const paraRegex = /\n\s*\n/g;
+                    while ((match = paraRegex.exec(searchText)) !== null) {
+                        paragraphBreaks.push(match.index);
+                    }
+                    
+                    if (paragraphBreaks.length > 0) {
+                        // Find the paragraph break closest to target length
+                        const closestBreak = paragraphBreaks.reduce((prev, curr) => {
+                            return Math.abs(curr - targetLength) < Math.abs(prev - targetLength) ? curr : prev;
+                        });
+                        return Math.max(closestBreak, this.MIN_CHUNK_SIZE);
+                    }
+                }
+
+                // Find sentence ending closest to target length (but not exceeding it)
+                let bestSplit = targetLength;
+                for (const ending of sentenceEndings) {
+                    if (ending <= targetLength && targetLength - ending < bestSplit - ending) {
+                        bestSplit = ending;
+                    }
+                }
+
+                // If no suitable sentence ending found, look for word boundaries
+                if (bestSplit === targetLength) {
+                    const wordBoundary = searchText.lastIndexOf(' ', targetLength);
+                    if (wordBoundary > targetLength * 0.8) { // Accept if within 80% of target
+                        bestSplit = wordBoundary;
+                    }
+                }
+
+                return Math.max(bestSplit, this.MIN_CHUNK_SIZE);
+            }
+
+            static async processChunks(chunks, apiKey, onProgress = null) {
+                const results = [];
+                const totalChunks = chunks.length;
+
+                for (let i = 0; i < chunks.length; i++) {
+                    const chunk = chunks[i];
+                    
+                    if (onProgress) {
+                        onProgress(`Processing chunk ${i + 1}/${totalChunks} (${chunk.length} chars)`);
+                    }
+
+                    try {
+                        const chunkResult = await this.analyzeChunk(chunk, apiKey);
+                        results.push({
+                            ...chunkResult,
+                            chunkIndex: i,
+                            chunkSize: chunk.length,
+                            weight: chunk.length / chunks.reduce((sum, c) => sum + c.length, 0) // Weight by size
+                        });
+                    } catch (error) {
+                        console.warn(`Chunk ${i + 1} analysis failed:`, error);
+                        // Add a default result for failed chunks
+                        results.push({
+                            chunkIndex: i,
+                            chunkSize: chunk.length,
+                            weight: chunk.length / chunks.reduce((sum, c) => sum + c.length, 0),
+                            error: error.message,
+                            scores: {
+                                entropy: { score: 50 },
+                                perplexity: { score: 50 },
+                                vocabulary: { score: 50 },
+                                complexity: { score: 50 },
+                                pattern: { score: 50 },
+                                gemini: { score: 50, confidence: 0 }
+                            }
+                        });
+                    }
+                }
+
+                return results;
+            }
+
+            static async analyzeChunk(chunk, apiKey) {
+                // Run all local detectors
+                const [entropy, perplexity, vocabulary, complexity, pattern] = await Promise.all([
+                    Promise.resolve(EntropyDetector.detect(chunk)),
+                    Promise.resolve(PerplexityDetector.detect(chunk)),
+                    Promise.resolve(VocabularyDetector.detect(chunk)),
+                    Promise.resolve(ComplexityDetector.detect(chunk)),
+                    Promise.resolve(PatternDetector.detect(chunk))
+                ]);
+
+                // Run Gemini API detector with error handling
+                let gemini;
+                let geminiAvailable = true;
+                try {
+                    gemini = await GeminiDetector.detect(chunk, apiKey);
+                } catch (error) {
+                    console.error('Gemini API failed for chunk:', error.message);
+                    geminiAvailable = false;
+                    gemini = {
+                        score: 0,
+                        reasoning: `API unavailable: ${error.message}`,
+                        confidence: 0
+                    };
+                }
+
+                return {
+                    scores: {
+                        gemini,
+                        entropy,
+                        perplexity,
+                        vocabulary,
+                        complexity,
+                        pattern
+                    },
+                    geminiAvailable
+                };
+            }
+
+            static aggregateChunkResults(chunkResults) {
+                if (chunkResults.length === 1) {
+                    // Single chunk - return as-is
+                    const result = chunkResults[0];
+                    const aggregated = ScoreAggregator.aggregate(result.scores, result.geminiAvailable);
+                    
+                    // Calculate text statistics from the single chunk
+                    const tokens = TextProcessor.tokenizeWords(chunkResults[0].chunkSize > 0 ? 'placeholder' : ''); // We don't have the actual text here
+                    return {
+                        ...aggregated,
+                        textStats: {
+                            wordCount: 'N/A (chunked)',
+                            sentenceCount: 'N/A (chunked)',
+                            uniqueWords: 'N/A (chunked)',
+                            avgWordLength: 'N/A (chunked)',
+                            avgSentenceLength: 'N/A (chunked)'
+                        },
+                        chunked: true,
+                        chunkCount: 1
+                    };
+                }
+
+                // Multiple chunks - aggregate results
+                const aggregatedScores = {
+                    gemini: this.aggregateMethodScores(chunkResults, 'gemini'),
+                    entropy: this.aggregateMethodScores(chunkResults, 'entropy'),
+                    perplexity: this.aggregateMethodScores(chunkResults, 'perplexity'),
+                    vocabulary: this.aggregateMethodScores(chunkResults, 'vocabulary'),
+                    complexity: this.aggregateMethodScores(chunkResults, 'complexity'),
+                    pattern: this.aggregateMethodScores(chunkResults, 'pattern')
+                };
+
+                // Check if Gemini was available in any chunk
+                const geminiAvailable = chunkResults.some(r => r.geminiAvailable);
+                const geminiSuccessCount = chunkResults.filter(r => r.geminiAvailable).length;
+                
+                // Get Gemini error from any failed chunk
+                let geminiError = null;
+                if (!geminiAvailable) {
+                    geminiError = chunkResults.find(r => !r.geminiAvailable && r.scores?.gemini?.reasoning)?.scores?.gemini?.reasoning;
+                } else if (geminiSuccessCount < chunkResults.length) {
+                    // Partial failure
+                    const failedCount = chunkResults.length - geminiSuccessCount;
+                    const firstError = chunkResults.find(r => !r.geminiAvailable && r.scores?.gemini?.reasoning)?.scores?.gemini?.reasoning;
+                    geminiError = `${failedCount} of ${chunkResults.length} chunks failed: ${firstError}`;
+                }
+
+                const aggregated = ScoreAggregator.aggregate(aggregatedScores, geminiAvailable);
+
+                console.log('Gemini availability:', { geminiAvailable, geminiSuccessCount, totalChunks: chunkResults.length, geminiError });
+
+                return {
+                    ...aggregated,
+                    geminiError,
+                    textStats: {
+                        wordCount: 'N/A (chunked)',
+                        sentenceCount: 'N/A (chunked)',
+                        uniqueWords: 'N/A (chunked)',
+                        avgWordLength: 'N/A (chunked)',
+                        avgSentenceLength: 'N/A (chunked)'
+                    },
+                    chunked: true,
+                    chunkCount: chunkResults.length,
+                    chunkDetails: chunkResults.map(r => ({
+                        index: r.chunkIndex,
+                        size: r.chunkSize,
+                        weight: (r.weight * 100).toFixed(1) + '%'
+                    }))
+                };
+            }
+
+            static aggregateMethodScores(chunkResults, methodName) {
+                // Weight each chunk's score by its relative size
+                let weightedSum = 0;
+                let totalWeight = 0;
+
+                for (const result of chunkResults) {
+                    if (result.scores[methodName] && !result.error) {
+                        const weight = result.weight;
+                        weightedSum += result.scores[methodName].score * weight;
+                        totalWeight += weight;
+                    }
+                }
+
+                if (totalWeight === 0) return { score: 50, reasoning: 'No valid results for this method', confidence: 0 };
+
+                const avgScore = weightedSum / totalWeight;
+
+                // Combine reasoning from all chunks
+                const reasonings = chunkResults
+                    .filter(r => r.scores[methodName] && r.scores[methodName].reasoning)
+                    .map(r => r.scores[methodName].reasoning);
+
+                // For Gemini specifically, include confidence
+                const result = {
+                    score: Math.round(avgScore),
+                    reasoning: reasonings.length > 0 ? reasonings[0] : 'Aggregated from multiple chunks'
+                };
+                
+                // Add confidence for Gemini method
+                if (methodName === 'gemini') {
+                    // If any chunks succeeded, confidence is average of successful chunks
+                    const successfulChunks = chunkResults.filter(r => r.geminiAvailable && r.scores?.gemini?.confidence);
+                    if (successfulChunks.length > 0) {
+                        const avgConfidence = successfulChunks.reduce((sum, r) => sum + (r.scores.gemini.confidence || 0), 0) / successfulChunks.length;
+                        result.confidence = avgConfidence;
+                    } else {
+                        result.confidence = 0;
+                    }
+                }
+
+                return result;
+            }
+        }
+
+        // ==========================================
+        // CACHE MANAGER
+        // ==========================================
+        class CacheManager {
+            static CACHE_KEY = 'ai_detector_cache';
+            static CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+            static generateHash(text) {
+                // Simple hash function for text
+                let hash = 0;
+                for (let i = 0; i < text.length; i++) {
+                    const char = text.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash; // Convert to 32bit integer
+                }
+                return hash.toString(36);
+            }
+
+            static get(text) {
+                try {
+                    const cache = JSON.parse(localStorage.getItem(this.CACHE_KEY) || '{}');
+                    const hash = this.generateHash(text);
+                    const entry = cache[hash];
+
+                    if (entry && Date.now() - entry.timestamp < this.CACHE_DURATION) {
+                        return entry.result;
+                    }
+                    return null;
+                } catch (e) {
+                    console.warn('Cache read failed:', e);
+                    return null;
+                }
+            }
+
+            static set(text, result) {
+                try {
+                    const cache = JSON.parse(localStorage.getItem(this.CACHE_KEY) || '{}');
+                    const hash = this.generateHash(text);
+                    
+                    cache[hash] = {
+                        result,
+                        timestamp: Date.now()
+                    };
+
+                    // Clean old entries
+                    Object.keys(cache).forEach(key => {
+                        if (Date.now() - cache[key].timestamp > this.CACHE_DURATION) {
+                            delete cache[key];
+                        }
+                    });
+
+                    localStorage.setItem(this.CACHE_KEY, JSON.stringify(cache));
+                } catch (e) {
+                    console.warn('Cache write failed:', e);
+                }
+            }
+
+            static clear() {
+                try {
+                    localStorage.removeItem(this.CACHE_KEY);
+                } catch (e) {
+                    console.warn('Cache clear failed:', e);
+                }
+            }
+        }
+
+        // ==========================================
+        // GEMINI DETECTOR
+        // ==========================================
+        class GeminiDetector {
+            static async detect(text, apiKey) {
+                try {
+                    const prompt = `You are an expert at detecting AI-generated text. Analyze the following text and provide detailed metrics.
+
+Text to analyze:
+"${text.substring(0, 2000)}"
+
+Evaluate these specific criteria (score each 0-100):
+1. FORMALITY: Is the language overly formal or artificially structured?
+2. REPETITION: Are there repetitive patterns, phrases, or sentence structures?
+3. PERSONALITY: Does it lack unique perspective, voice, or personal touches?
+4. VOCABULARY: Are word choices generic, predictable, or overly "safe"?
+5. FLOW: Is the text unnaturally smooth without natural human quirks?
+6. TRANSITIONS: Excessive use of transition words (furthermore, moreover, etc.)?
+
+Respond with ONLY a JSON object (no markdown, no code blocks):
+{
+  "overall_score": <0-100>,
+  "formality": <0-100>,
+  "repetition": <0-100>,
+  "personality": <0-100>,
+  "vocabulary": <0-100>,
+  "flow": <0-100>,
+  "transitions": <0-100>,
+  "reasoning": "<brief 1-2 sentence explanation>"
+}`;
+
+                    const response = await fetch(
+                        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{
+                                    parts: [{ text: prompt }]
+                                }],
+                                generationConfig: {
+                                    temperature: 0.3,
+                                    topK: 20,
+                                    topP: 0.8,
+                                }
+                            })
+                        }
+                    );
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        const errorMessage = errorData.error?.message || `HTTP ${response.status}`;
+                        
+                        if (response.status === 429) {
+                            throw new Error('Rate limit exceeded. Please wait a moment and try again.');
+                        } else if (response.status === 400) {
+                            throw new Error(`Invalid request: ${errorMessage}`);
+                        } else if (response.status === 403) {
+                            throw new Error('API key invalid or lacks permissions. Check your key at ai.google.dev');
+                        } else if (response.status === 404) {
+                            throw new Error('API endpoint not found. The Gemini model may be unavailable.');
+                        } else {
+                            throw new Error(`API Error (${response.status}): ${errorMessage}`);
+                        }
+                    }
+
+                    const data = await response.json();
+                    const responseText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+                    // Parse JSON response (handle various formats)
+                    let jsonText = responseText.trim();
+                    // Remove markdown code blocks if present
+                    jsonText = jsonText.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+                    
+                    const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
+                    if (!jsonMatch) {
+                        throw new Error('Invalid response format from API');
+                    }
+
+                    const result = JSON.parse(jsonMatch[0]);
+                    
+                    // Use overall_score if available, otherwise average the metrics
+                    let score = result.overall_score;
+                    if (!score && result.formality !== undefined) {
+                        score = (
+                            result.formality + 
+                            result.repetition + 
+                            result.personality + 
+                            result.vocabulary + 
+                            result.flow + 
+                            result.transitions
+                        ) / 6;
+                    }
+
+                    return {
+                        score: Math.round(Math.max(0, Math.min(100, score || 50))),
+                        reasoning: result.reasoning || 'Analysis complete',
+                        confidence: 90,
+                        details: {
+                            formality: result.formality,
+                            repetition: result.repetition,
+                            personality: result.personality,
+                            vocabulary: result.vocabulary,
+                            flow: result.flow,
+                            transitions: result.transitions
+                        }
+                    };
+                } catch (error) {
+                    throw new Error(`Gemini API failed: ${error.message}`);
+                }
+            }
+        }
+
+        // ==========================================
+        // API KEY MANAGER
+        // ==========================================
+        class APIKeyManager {
+            static STORAGE_KEY = 'gemini_api_key';
+
+            static saveKey(apiKey) {
+                try {
+                    localStorage.setItem(this.STORAGE_KEY, apiKey);
+                    return true;
+                } catch (e) {
+                    console.error('Failed to save API key:', e);
+                    return false;
+                }
+            }
+
+            static loadKey() {
+                try {
+                    return localStorage.getItem(this.STORAGE_KEY) || null;
+                } catch (e) {
+                    console.error('Failed to load API key:', e);
+                    return null;
+                }
+            }
+
+            static clearKey() {
+                try {
+                    localStorage.removeItem(this.STORAGE_KEY);
+                    return true;
+                } catch (e) {
+                    console.error('Failed to clear API key:', e);
+                    return false;
+                }
+            }
+
+            static hasKey() {
+                return this.loadKey() !== null;
+            }
+
+            static getKeyPreview(apiKey) {
+                if (!apiKey || apiKey.length < 8) return '****';
+                return '...' + apiKey.slice(-4);
+            }
+        }
+
+        // ==========================================
+        // SCORE AGGREGATOR
+        // ==========================================
+        class ScoreAggregator {
+            static weights = {
+                gemini: 0.30,
+                entropy: 0.20,
+                perplexity: 0.20,
+                vocabulary: 0.15,
+                complexity: 0.10,
+                pattern: 0.05
+            };
+
+            static aggregate(scores, geminiAvailable = true) {
+                // If Gemini is not available, redistribute its weight to other methods
+                let activeWeights = { ...this.weights };
+                
+                if (!geminiAvailable || scores.gemini.confidence === 0) {
+                    // Redistribute Gemini's 30% weight proportionally to other methods
+                    const geminiWeight = activeWeights.gemini;
+                    delete activeWeights.gemini;
+                    
+                    const remainingTotal = Object.values(activeWeights).reduce((a, b) => a + b, 0);
+                    Object.keys(activeWeights).forEach(key => {
+                        activeWeights[key] = activeWeights[key] / remainingTotal;
+                    });
+                }
+
+                // Calculate weighted score only from available methods
+                let weighted = 0;
+                Object.keys(activeWeights).forEach(key => {
+                    if (scores[key]) {
+                        weighted += scores[key].score * activeWeights[key];
+                    }
+                });
+
+                const finalScore = Math.round(weighted);
+                const humanProb = (100 - finalScore) / 100;
+                const aiProb = finalScore / 100;
+                const ratio = humanProb / Math.max(aiProb, 0.01);
+
+                let verdict, category;
+                if (finalScore < 11) {
+                    verdict = 'Very Unlikely to be AI-Generated';
+                    category = 'human';
+                } else if (finalScore < 41) {
+                    verdict = 'Unlikely to be AI-Generated';
+                    category = 'human';
+                } else if (finalScore < 61) {
+                    verdict = 'Unclear - Could be Either';
+                    category = 'unclear';
+                } else if (finalScore < 86) {
+                    verdict = 'Possibly AI-Generated';
+                    category = 'ai';
+                } else {
+                    verdict = 'Likely AI-Generated';
+                    category = 'ai';
+                }
+
+                return {
+                    finalScore,
+                    verdict,
+                    category,
+                    humanProb: (humanProb * 100).toFixed(1),
+                    aiProb: (aiProb * 100).toFixed(1),
+                    ratio: ratio.toFixed(1),
+                    scores,
+                    activeWeights,
+                    geminiUsed: geminiAvailable && scores.gemini.confidence > 0
+                };
+            }
+        }
+
+        // ==========================================
+        // MAIN APPLICATION
+        // ==========================================
+        class AITextDetector {
+            constructor() {
+                this.setupElements();
+                this.setupEventListeners();
+            }
+
+            setupElements() {
+                this.textInput = document.getElementById('textInput');
+                this.apiKeyInput = document.getElementById('apiKey');
+                this.analyzeBtn = document.getElementById('analyzeBtn');
+                this.clearBtn = document.getElementById('clearBtn');
+                this.charCount = document.getElementById('charCount');
+                this.resultsContent = document.getElementById('resultsContent');
+                this.sampleAiBtn = document.getElementById('sampleAiBtn');
+                this.sampleHumanBtn = document.getElementById('sampleHumanBtn');
+                this.saveKeyBtn = document.getElementById('saveKeyBtn');
+                this.clearKeyBtn = document.getElementById('clearKeyBtn');
+                this.savedKeyInfo = document.getElementById('savedKeyInfo');
+                this.keyPreview = document.getElementById('keyPreview');
+            }
+
+            setupEventListeners() {
+                this.textInput.addEventListener('input', () => this.updateCharCount());
+                this.textInput.addEventListener('input', () => this.validateInputs());
+                this.apiKeyInput.addEventListener('input', () => this.validateApiKey());
+                this.analyzeBtn.addEventListener('click', () => this.analyze());
+                this.clearBtn.addEventListener('click', () => this.clear());
+                this.sampleAiBtn.addEventListener('click', () => this.loadSampleAI());
+                this.sampleHumanBtn.addEventListener('click', () => this.loadSampleHuman());
+                this.saveKeyBtn.addEventListener('click', () => this.saveApiKey());
+                this.clearKeyBtn.addEventListener('click', () => this.clearSavedApiKey());
+                
+                // Load saved key on startup
+                this.loadSavedApiKey();
+            }
+
+            loadSavedApiKey() {
+                const savedKey = APIKeyManager.loadKey();
+                if (savedKey) {
+                    this.apiKeyInput.value = savedKey;
+                    this.validateApiKey();
+                    this.showSavedKeyInfo(savedKey);
+                    this.clearKeyBtn.disabled = false;
+                }
+            }
+
+            saveApiKey() {
+                const apiKey = this.apiKeyInput.value.trim();
+                if (apiKey && APIKeyManager.saveKey(apiKey)) {
+                    this.showSavedKeyInfo(apiKey);
+                    this.saveKeyBtn.disabled = true;
+                    this.clearKeyBtn.disabled = false;
+                    
+                    // Show success message
+                    const status = this.apiKeyInput.parentElement.querySelector('.api-key-status');
+                    const originalHTML = status.innerHTML;
+                    status.innerHTML = '<span class="status-indicator valid"></span><span>✅ API Key saved successfully!</span>';
+                    setTimeout(() => {
+                        status.innerHTML = originalHTML;
+                    }, 2000);
+                } else {
+                    alert('Failed to save API key. Please try again.');
+                }
+            }
+
+            clearSavedApiKey() {
+                if (confirm('Are you sure you want to clear the saved API key?')) {
+                    if (APIKeyManager.clearKey()) {
+                        this.apiKeyInput.value = '';
+                        this.savedKeyInfo.style.display = 'none';
+                        this.saveKeyBtn.disabled = true;
+                        this.clearKeyBtn.disabled = true;
+                        this.validateApiKey();
+                        
+                        // Show success message
+                        const status = this.apiKeyInput.parentElement.querySelector('.api-key-status');
+                        status.innerHTML = '<span class="status-indicator invalid"></span><span>🗑️ Saved API key cleared</span>';
+                        setTimeout(() => {
+                            status.innerHTML = '<span class="status-indicator invalid"></span><span>API Key required to analyze text</span>';
+                        }, 2000);
+                    } else {
+                        alert('Failed to clear saved API key. Please try again.');
+                    }
+                }
+            }
+
+            showSavedKeyInfo(apiKey) {
+                this.savedKeyInfo.style.display = 'flex';
+                this.keyPreview.textContent = APIKeyManager.getKeyPreview(apiKey);
+            }
+
+            updateCharCount() {
+                const text = this.textInput.value;
+                const count = text.length;
+
+                this.charCount.textContent = `${count} characters${count > 10000 ? ' (will be processed in chunks)' : ''}`;
+
+                const counter = this.charCount.parentElement;
+                if (count < 100) {
+                    counter.classList.add('warning');
+                    counter.classList.remove('error');
+                } else {
+                    counter.classList.remove('warning', 'error');
+                }
+            }
+
+            validateApiKey() {
+                const apiKey = this.apiKeyInput.value.trim();
+                const status = this.apiKeyInput.parentElement.querySelector('.api-key-status');
+                const indicator = status.querySelector('.status-indicator');
+
+                // Basic validation: Gemini API keys start with "AIza" and are ~39 characters
+                const isValidFormat = apiKey.startsWith('AIza') && apiKey.length >= 35 && apiKey.length <= 45;
+
+                if (isValidFormat) {
+                    status.classList.remove('invalid');
+                    status.classList.add('valid');
+                    indicator.classList.remove('invalid');
+                    indicator.classList.add('valid');
+                    status.innerHTML = '<span class="status-indicator valid"></span><span>API Key format appears valid</span>';
+                    
+                    // Enable save button if key is different from saved key
+                    const savedKey = APIKeyManager.loadKey();
+                    this.saveKeyBtn.disabled = (savedKey === apiKey);
+                    this.clearKeyBtn.disabled = !APIKeyManager.hasKey();
+                } else if (apiKey.length > 0) {
+                    status.classList.remove('valid');
+                    status.classList.add('invalid');
+                    indicator.classList.remove('valid');
+                    indicator.classList.add('invalid');
+                    status.innerHTML = '<span class="status-indicator invalid"></span><span>Invalid API key format (should start with "AIza")</span>';
+                    this.saveKeyBtn.disabled = true;
+                } else {
+                    status.classList.remove('valid');
+                    status.classList.add('invalid');
+                    indicator.classList.remove('valid');
+                    indicator.classList.add('invalid');
+                    status.innerHTML = '<span class="status-indicator invalid"></span><span>API Key required to analyze text</span>';
+                    this.saveKeyBtn.disabled = true;
+                }
+
+                this.validateInputs();
+            }
+
+            validateInputs() {
+                const text = this.textInput.value.trim();
+                const apiKey = this.apiKeyInput.value.trim();
+                // Validate both text length and API key format
+                const isValidKey = apiKey.startsWith('AIza') && apiKey.length >= 35 && apiKey.length <= 45;
+                const isValid = text.length >= 100 && isValidKey;
+                this.analyzeBtn.disabled = !isValid;
+            }
+
+            async analyze() {
+                const text = this.textInput.value.trim();
+                const apiKey = this.apiKeyInput.value.trim();
+
+                if (text.length < 100) {
+                    alert('Please enter at least 100 characters');
+                    return;
+                }
+
+                // Check cache first
+                const cached = CacheManager.get(text);
+                if (cached) {
+                    console.log('Using cached results');
+                    this.displayResults(cached, true);
+                    return;
+                }
+
+                this.showLoading();
+
+                try {
+                    const results = text.length > 10000 
+                        ? await this.runChunkedAnalysis(text, apiKey)
+                        : await this.runAnalysis(text, apiKey);
+                    CacheManager.set(text, results); // Cache the results
+                    this.displayResults(results, false);
+                } catch (error) {
+                    this.showError(error.message);
+                }
+            }
+
+            async runAnalysis(text, apiKey) {
+                // Run all local detectors in parallel
+                const [entropy, perplexity, vocabulary, complexity, pattern] = await Promise.all([
+                    Promise.resolve(EntropyDetector.detect(text)),
+                    Promise.resolve(PerplexityDetector.detect(text)),
+                    Promise.resolve(VocabularyDetector.detect(text)),
+                    Promise.resolve(ComplexityDetector.detect(text)),
+                    Promise.resolve(PatternDetector.detect(text))
+                ]);
+
+                // Run Gemini API detector with error handling
+                let gemini;
+                let geminiAvailable = true;
+                let geminiError = null;
+                try {
+                    gemini = await GeminiDetector.detect(text, apiKey);
+                } catch (error) {
+                    console.error('Gemini API failed:', error.message);
+                    geminiAvailable = false;
+                    geminiError = error.message;
+                    gemini = {
+                        score: 0,
+                        reasoning: `API unavailable: ${error.message}`,
+                        confidence: 0
+                    };
+                }
+
+                // Aggregate results with dynamic weight redistribution
+                const scores = {
+                    gemini,
+                    entropy,
+                    perplexity,
+                    vocabulary,
+                    complexity,
+                    pattern
+                };
+
+                const aggregated = ScoreAggregator.aggregate(scores, geminiAvailable);
+
+                // Calculate text statistics
+                const tokens = TextProcessor.tokenizeWords(text);
+                const sentences = TextProcessor.sentenceSplit(text);
+
+                // Calculate method comparison metrics
+                const methodComparison = this.calculateMethodComparison(scores, aggregated.activeWeights);
+
+                return {
+                    ...aggregated,
+                    methodComparison,
+                    geminiError,
+                    textStats: {
+                        wordCount: tokens.length,
+                        sentenceCount: sentences.length,
+                        uniqueWords: new Set(tokens).size,
+                        avgWordLength: (text.replace(/\s/g, '').length / tokens.length).toFixed(2),
+                        avgSentenceLength: (tokens.length / sentences.length).toFixed(1)
+                    }
+                };
+            }
+
+            getMethodDisplayName(method) {
+                const names = {
+                    gemini: 'Gemini Semantic Analysis',
+                    entropy: 'Entropy Analysis',
+                    perplexity: 'Perplexity Scoring',
+                    vocabulary: 'Vocabulary Richness',
+                    complexity: 'Sentence Complexity',
+                    pattern: 'Pattern Detection'
+                };
+                return names[method] || method;
+            }
+
+            calculateMethodComparison(scores, activeWeights) {
+                // Get all active method scores
+                const methodScores = {};
+                Object.keys(activeWeights).forEach(key => {
+                    if (scores[key]) {
+                        methodScores[key] = scores[key].score;
+                    }
+                });
+
+                // Calculate agreement level (coefficient of variation)
+                const scoreValues = Object.values(methodScores);
+                const mean = scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length;
+                const variance = scoreValues.reduce((sum, score) => sum + Math.pow(score - mean, 2), 0) / scoreValues.length;
+                const stdDev = Math.sqrt(variance);
+                const cv = (stdDev / mean) * 100; // Coefficient of variation as percentage
+
+                // Determine agreement level
+                let agreementLevel, agreementColor;
+                if (cv < 15) {
+                    agreementLevel = 'High Agreement';
+                    agreementColor = 'high';
+                } else if (cv < 30) {
+                    agreementLevel = 'Moderate Agreement';
+                    agreementColor = 'moderate';
+                } else {
+                    agreementLevel = 'Low Agreement';
+                    agreementColor = 'low';
+                }
+
+                // Calculate top contributors (by absolute weighted contribution)
+                const contributions = Object.entries(methodScores).map(([method, score]) => ({
+                    method,
+                    score,
+                    weight: activeWeights[method] * 100,
+                    contribution: Math.abs(score - 50) * activeWeights[method] // Distance from neutral * weight
+                }));
+
+                contributions.sort((a, b) => b.contribution - a.contribution);
+                const topContributors = contributions.slice(0, 3);
+
+                // Generate explanation
+                const scoreRange = Math.max(...scoreValues) - Math.min(...scoreValues);
+                let explanation;
+                if (scoreRange < 20) {
+                    explanation = 'Methods are generally consistent, suggesting clear signals in the text.';
+                } else if (scoreRange < 40) {
+                    explanation = 'Some variation between methods indicates mixed signals or different detection approaches.';
+                } else {
+                    explanation = 'Significant disagreement suggests the text has conflicting characteristics that different methods interpret differently.';
+                }
+
+                return {
+                    agreementLevel,
+                    agreementColor,
+                    coefficientOfVariation: cv.toFixed(1),
+                    scoreRange: scoreRange.toFixed(1),
+                    topContributors,
+                    explanation
+                };
+            }
+
+            async runChunkedAnalysis(text, apiKey) {
+                // Split text into chunks
+                const chunks = TextChunker.chunkText(text);
+                console.log(`Text split into ${chunks.length} chunks:`, chunks.map(c => c.length + ' chars'));
+
+                // Update loading message for chunking
+                this.updateLoadingMessage(`Processing ${chunks.length} text chunks...`);
+
+                // Process chunks with progress updates
+                const chunkResults = await TextChunker.processChunks(chunks, apiKey, (progress) => {
+                    this.updateLoadingMessage(progress);
+                });
+
+                // Aggregate results from all chunks
+                const results = TextChunker.aggregateChunkResults(chunkResults);
+                
+                // Calculate method comparison metrics
+                const methodComparison = this.calculateMethodComparison(results.scores, results.activeWeights);
+                
+                console.log('Chunked analysis complete:', results);
+                return {
+                    ...results,
+                    methodComparison
+                };
+            }
+
+            updateLoadingMessage(message) {
+                const loadingElement = document.querySelector('.loading span');
+                if (loadingElement) {
+                    loadingElement.textContent = message;
+                }
+            }
+
+            displayResults(results, fromCache = false) {
+                const cacheNote = fromCache ? '<small style="color: #10b981; display: block; margin-top: 10px;">⚡ Results loaded from cache</small>' : '';
+                
+                let geminiNote = '';
+                if (!results.geminiUsed) {
+                    if (results.geminiError) {
+                        geminiNote = `<small style="color: #ef4444; display: block; margin-top: 10px;">❌ Gemini API Error: ${results.geminiError}<br><span style="color: #f59e0b;">Using local analysis only (weights redistributed)</span></small>`;
+                    } else {
+                        geminiNote = '<small style="color: #f59e0b; display: block; margin-top: 10px;">⚠️ Gemini API unavailable - weights redistributed to local methods</small>';
+                    }
+                }
+                
+                const chunkNote = results.chunked ? `<small style="color: #3b82f6; display: block; margin-top: 10px;">📄 Text analyzed in ${results.chunkCount} chunks for unlimited length support</small>` : '';
+                
+                const html = `
+                    <div class="results-content">
+                        <!-- Main Score -->
+                        <div class="main-score">
+                            <div class="score-circle ${results.category}">
+                                ${results.finalScore}%
+                                <div class="score-label">AI Likelihood</div>
+                            </div>
+                            ${cacheNote}
+                            ${geminiNote}
+                            ${chunkNote}
+                        </div>
+
+                        <!-- Verdict -->
+                        <div class="verdict-banner ${results.category}">
+                            <h3>${results.verdict}</h3>
+                        </div>
+
+                        <!-- Probability Display -->
+                        <div class="probability-display">
+                            <h4>Human vs AI Probability</h4>
+                            <div class="probability-stats">
+                                <div class="probability-stat">
+                                    <div class="probability-stat-label">Human Probability</div>
+                                    <div class="probability-stat-value human">${results.humanProb}%</div>
+                                </div>
+                                <div class="probability-stat">
+                                    <div class="probability-stat-label">AI Probability</div>
+                                    <div class="probability-stat-value ai">${results.aiProb}%</div>
+                                </div>
+                                <div class="probability-ratio">
+                                    <div class="probability-ratio-label">Likelihood Ratio</div>
+                                    <div class="probability-ratio-value">1:${results.ratio} (${Math.round(parseFloat(results.ratio) >= 1 ? results.ratio : 1/results.ratio)}x more likely ${results.finalScore > 50 ? 'AI' : 'Human'})</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Methods Breakdown -->
+                        <div class="methods-breakdown">
+                            <h4>Detection Methods Breakdown</h4>
+                            ${this.renderMethodCard('Gemini Semantic Analysis', results.scores.gemini.score, results.activeWeights.gemini || 0, results.scores.gemini.reasoning, results.geminiUsed)}
+                            ${this.renderMethodCard('Entropy Analysis', results.scores.entropy.score, results.activeWeights.entropy * 100, results.scores.entropy.reasoning, true)}
+                            ${this.renderMethodCard('Perplexity Scoring', results.scores.perplexity.score, results.activeWeights.perplexity * 100, results.scores.perplexity.reasoning, true)}
+                            ${this.renderMethodCard('Vocabulary Richness', results.scores.vocabulary.score, results.activeWeights.vocabulary * 100, results.scores.vocabulary.reasoning, true)}
+                            ${this.renderMethodCard('Sentence Complexity', results.scores.complexity.score, results.activeWeights.complexity * 100, results.scores.complexity.reasoning, true)}
+                            ${this.renderMethodCard('Pattern Detection', results.scores.pattern.score, results.activeWeights.pattern * 100, results.scores.pattern.reasoning, true)}
+                        </div>
+
+                        <!-- Method Comparison -->
+                        <div class="method-comparison">
+                            <h4>Method Comparison Analysis</h4>
+                            <div class="comparison-metrics">
+                                <div class="comparison-metric">
+                                    <span class="comparison-label">Method Agreement</span>
+                                    <span class="comparison-value ${results.methodComparison.agreementColor}">${results.methodComparison.agreementLevel}</span>
+                                    <span class="comparison-detail">(CV: ${results.methodComparison.coefficientOfVariation}%)</span>
+                                </div>
+                                <div class="comparison-metric">
+                                    <span class="comparison-label">Score Range</span>
+                                    <span class="comparison-value">${results.methodComparison.scoreRange}%</span>
+                                    <span class="comparison-detail">(max difference between methods)</span>
+                                </div>
+                            </div>
+                            <div class="top-contributors">
+                                <h5>Top Contributing Methods</h5>
+                                ${results.methodComparison.topContributors.map((contrib, index) => `
+                                    <div class="contributor-item">
+                                        <span class="contributor-rank">#${index + 1}</span>
+                                        <span class="contributor-name">${this.getMethodDisplayName(contrib.method)}</span>
+                                        <span class="contributor-score">${contrib.score}%</span>
+                                        <span class="contributor-weight">(${contrib.weight.toFixed(1)}% weight)</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="comparison-explanation">
+                                <p>${results.methodComparison.explanation}</p>
+                            </div>
+                        </div>
+
+                        <!-- Statistics Panel -->
+                        <div class="statistics-panel">
+                            <h4>Text Statistics</h4>
+                            ${results.chunked ? `
+                            <div class="stat-row">
+                                <span class="stat-label">Analysis Mode</span>
+                                <span class="stat-value">Chunked (${results.chunkCount} chunks)</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Chunk Details</span>
+                                <span class="stat-value">${results.chunkDetails.map(d => `Chunk ${d.index + 1}: ${d.size} chars (${d.weight})`).join(', ')}</span>
+                            </div>
+                            ` : `
+                            <div class="stat-row">
+                                <span class="stat-label">Word Count</span>
+                                <span class="stat-value">${results.textStats.wordCount}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Sentence Count</span>
+                                <span class="stat-value">${results.textStats.sentenceCount}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Unique Words</span>
+                                <span class="stat-value">${results.textStats.uniqueWords}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Type-Token Ratio</span>
+                                <span class="stat-value">${(results.textStats.uniqueWords / results.textStats.wordCount).toFixed(3)}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Avg Sentence Length</span>
+                                <span class="stat-value">${results.textStats.avgSentenceLength} words</span>
+                            </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+
+                this.resultsContent.innerHTML = html;
+
+                // Animate method bars
+                setTimeout(() => {
+                    document.querySelectorAll('.method-bar-fill').forEach((bar, index) => {
+                        const score = parseInt(bar.parentElement.previousElementSibling.querySelector('.method-score').textContent);
+                        bar.style.width = score + '%';
+                    });
+                }, 100);
+            }
+
+            renderMethodCard(name, score, weight, reasoning, isActive = true) {
+                const category = score > 60 ? 'ai' : score < 40 ? 'human' : 'unclear';
+                const inactiveStyle = !isActive ? 'opacity: 0.5; filter: grayscale(0.7);' : '';
+                const inactiveLabel = !isActive ? ' <span style="color: #999; font-size: 0.85rem;">(disabled)</span>' : '';
+                
+                return `
+                    <div class="method-card ${category}" style="${inactiveStyle}">
+                        <div class="method-header">
+                            <span class="method-name">${name}${inactiveLabel}</span>
+                            <span class="method-score ${category}">${score}%</span>
+                        </div>
+                        <div class="method-bar">
+                            <div class="method-bar-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="method-details">${reasoning}</div>
+                        <div class="method-weight">Weight in final score: ${weight.toFixed(1)}%</div>
+                    </div>
+                `;
+            }
+
+            showLoading() {
+                this.resultsContent.innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <span>Analyzing text with 6 detection methods...</span>
+                    </div>
+                    <div class="loading-bar">
+                        <div class="loading-bar-fill"></div>
+                    </div>
+                `;
+            }
+
+            showError(message) {
+                this.resultsContent.innerHTML = `
+                    <div class="error-message">
+                        <strong>⚠️ Analysis Failed</strong>
+                        ${message}
+                    </div>
+                    <p style="text-align: center; color: #666; margin-top: 15px;">Please check your API key and try again.</p>
+                `;
+            }
+
+            clear() {
+                this.textInput.value = '';
+                this.updateCharCount();
+                this.resultsContent.innerHTML = `
+                    <div class="results-placeholder">
+                        <p>Enter text and click "Analyze" to see results</p>
+                        <small>Analysis includes 6 different detection methods for comprehensive evaluation</small>
+                    </div>
+                `;
+                this.validateInputs();
+            }
+
+            loadSampleAI() {
+                this.textInput.value = `Artificial intelligence has revolutionized numerous industries through the implementation of advanced technological solutions. Furthermore, machine learning algorithms have demonstrated considerable efficacy in optimizing data processing capabilities. The integration of AI-powered systems has resulted in enhanced operational efficiency across various sectors. In conclusion, the trajectory of artificial intelligence development appears exceptionally promising, with continued advancements expected to yield transformative outcomes. The potential applications of AI technology are virtually limitless, spanning from healthcare optimization to financial analysis and beyond. As organizations increasingly adopt AI-driven methodologies, the competitive landscape continues to evolve at an unprecedented pace. Therefore, it is imperative that stakeholders remain cognizant of emerging trends in artificial intelligence.`;
+                this.textInput.scrollIntoView({ behavior: 'smooth' });
+                this.updateCharCount();
+                this.validateInputs();
+            }
+
+            loadSampleHuman() {
+                this.textInput.value = `I've been thinking a lot about AI lately, and honestly it's pretty wild how fast things are moving. Like, everyone's suddenly talking about ChatGPT and all these AI tools, but I'm not sure people really understand what's going on under the hood. Anyway, I tried using one of these AI writing assistants and it was... okay? I mean, it could write something coherent, but it felt kinda robotic, you know? The sentences were too perfect, too polished. I prefer writing stuff myself, even if it's messier. There's something about human writing that just feels more real, more personal. I guess that's what makes AI detection kind of important – we need to know what's written by actual humans versus what machines spit out.`;
+                this.textInput.scrollIntoView({ behavior: 'smooth' });
+                this.updateCharCount();
+                this.validateInputs();
+            }
+        }
+
+        // Initialize app when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            new AITextDetector();
+        });
+    </script>
+</body>
+</html>
